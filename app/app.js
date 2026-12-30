@@ -10,6 +10,7 @@ let S={done:{},srs:{},days:{},started:'',target:'2027-03-31',time:'19:00',off:[0
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 S.tab='home';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const VERSION='1.3',WEB=/\/app\/(index\.html)?$/.test(location.pathname)&&location.protocol.startsWith('http')&&'serviceWorker'in navigator&&!window.Native?.on;
 let ui={on:null,skill:null,msg:''},P=null;
 /* ---------- topics and the daily order ---------- */
 const T={};ECON.forEach(t=>T[t[0]]={s:'econ',t});BIZ.forEach(t=>T[t[0]]={s:'biz',t});
@@ -113,7 +114,8 @@ V.plan=()=>{const d=Math.max(0,gapDays(today(),S.target)),l=left().length,q=perD
  <section><h2>Where the marks are</h2>${bars.map(b=>`<div class="bar"><b>${b[0]}</b><div>${Object.entries(b[1]).map(([c,v])=>`<span class="${c}" style="width:${v}%">${v}%</span>`).join('')}</div></div>`).join('')}<div class="row" style="gap:8px">${[...ANS[k].keys].map(c=>`<span class="chip ${c}">${SK[c]}</span>`).join('')}</div></section>
  <section id="papers"><h2>Past paper scores</h2><div class="fields"><label>Paper<select id="pname">${PAPERS.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Your mark<input id="pmark" type="number" inputmode="numeric" min="0" max="60"></label></div><button class="go" data-a="log">Save score</button>
  ${S.log.length?`<div class="list">${S.log.map((x,i)=>`<div class="item"><span class="tick">${Math.round(x.m/x.o*100)}%</span><span><b>${x.p}</b><small>${x.m} out of ${x.o}, ${nice(x.d)}</small></span><button class="quiet" data-a="unlog" data-v="${i}">Remove</button></div>`).join('')}</div>`:'<p class="soft">Your first score goes here. A bad one is useful too.</p>'}</section>
- <section id="move"><h2>Phone and laptop</h2><p>Each device keeps its own progress. To match them, copy the code here, send it to your other device and add it there. Nothing gets lost.</p><button class="go" data-a="copy">Copy my progress</button><label class="wide">Code from your other device<textarea id="code" style="min-height:80px" spellcheck="false">${esc(ui.code||'')}</textarea></label><button class="quiet" data-a="load">Add this progress</button>${ui.moved?`<p role="status"><b>${ui.moved}</b></p>`:''}</section></div>`};
+ <section id="move"><h2>Phone and laptop</h2><p>Each device keeps its own progress. To match them, copy the code here, send it to your other device and add it there. Nothing gets lost.</p><button class="go" data-a="copy">Copy my progress</button><label class="wide">Code from your other device<textarea id="code" style="min-height:80px" spellcheck="false">${esc(ui.code||'')}</textarea></label><button class="quiet" data-a="load">Add this progress</button>${ui.moved?`<p role="status"><b>${ui.moved}</b></p>`:''}</section>
+ <section><h2>Version ${VERSION}</h2>${WEB?`<p>Margin updates itself when you open it online.</p><button class="quiet" data-a="update">Check for an update now</button>${ui.upd?`<p role="status"><b>${ui.upd}</b></p>`:''}`:window.Native?.on?'<p>To update, download the newest file from the page where you got Margin and install it over this one.</p>':''}</section></div>`};
 /* ---------- how to use it ---------- */
 const HOW=[['Press Start studying','Margin picks the topic for you. It takes about 10 minutes, once a day.',()=>`<div style="width:120px">${pen('ready')}</div>`],
  ['Read one card at a time','Each card has one idea. When a graph appears, draw every line on paper as it shows up. That is how you remember it.',()=>`<div class="hero">${drawGraph('ext',99,0)}</div>`],
@@ -179,6 +181,7 @@ const DO={
  log(){const p=$('#pname').value,o=/Economics Paper 3/.test(p)?30:/Business Paper 4/.test(p)?40:60,v=$('#pmark').value;if(v===''||+v<0||+v>o){$('#pmark').focus();$('#pmark').setCustomValidity(`Type a mark from 0 to ${o}`);$('#pmark').reportValidity();return}S.log.unshift({p,m:+v,o,d:today()});S.days[today()]=1;draw();plan()},
  async copy(){const c=pack();let ok=true;try{await navigator.clipboard.writeText(c)}catch(e){ok=false;ui.code=c}ui.moved=ok?'Copied. Send it to your other device, for example in a message to yourself.':'Your code is in the box. Select it all and copy it.';const y=scrollY;draw();scrollTo(0,y)},
  load(){ui.moved=merge($('#code').value.trim());ui.code='';const y=scrollY;draw();scrollTo(0,y);plan()},
+ async update(){const say=m=>{ui.upd=m;if(S.tab==='plan'&&!P){const y=scrollY;draw();scrollTo(0,y)}};say('Checking.');try{const r=await fetch('../version.json',{cache:'no-store'});if(!r.ok)throw 0;const v=(await r.json()).version;if(v===VERSION)return say('You have the newest version.');say('Updating to '+v+'.');await(await navigator.serviceWorker.getRegistration())?.update();setTimeout(()=>location.reload(),1500)}catch(e){say('Could not check. Are you online?')}},
  unlog(v){S.log.splice(+v,1);draw()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)DO[b.dataset.a](b.dataset.v,b)});
@@ -186,6 +189,11 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
  else if(e.key==='Tab'){const f=[...box.querySelectorAll('button,input')],a=document.activeElement,i=f.indexOf(a);if(i<0||(e.shiftKey?i===0:i===f.length-1)){e.preventDefault();f[e.shiftKey?f.length-1:0].focus()}}}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.t){S.txt[t.id]=t.value;save()}if(t.id==='pmark')t.setCustomValidity('');if(t.id==='le'||t.id==='lt'){P[t.id==='le'?'e':'t']=+t.value;const keep=t.id;show(1);$('#'+keep).focus()}});
 document.addEventListener('change',e=>{const t=e.target,y=scrollY;if(t.id==='mark')S.marks[S.look]=Math.max(0,Math.min(GR[S.look].max,+t.value||0));else if(t.id==='goal')S.goal=t.value;else if(t.id==='time'&&t.value)S.time=t.value;else if(t.id==='target'&&t.value>today())S.target=t.value;else return;draw();scrollTo(0,y);plan()});
+/* laptop version: look for a new version on opening and on coming back, then refresh between lessons */
+if(WEB){const had=!!navigator.serviceWorker.controller;let ready=false;const swap=()=>{if(ready&&!P&&!document.activeElement?.matches('input,textarea,select')){ready=false;location.reload()}};
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){ready=true;swap()}});
+ navigator.serviceWorker.register('../sw.js',{scope:'../',updateViaCache:'none'}).then(r=>{const look=()=>{if(!document.hidden){r.update().catch(()=>{});swap()}};document.addEventListener('visibilitychange',look);addEventListener('focus',look)}).catch(()=>{});
+ document.addEventListener('click',()=>setTimeout(swap,0))}
 let seen=today();const wake=()=>{if(seen!==today()){seen=today();if(!P)draw(1)}plan()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
 window.Native?.back?.(()=>{if(P){close();return true}if(S.tab!=='home'){DO.tab('home');return true}return false});

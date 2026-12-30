@@ -12,7 +12,7 @@ h1{font:800 clamp(46px,9vw,84px)/1 Gabarito,sans-serif;letter-spacing:-.02em;mar
 .panel{background:#fff;color:#15132e;border-radius:28px;padding:28px 24px;display:grid;gap:18px;align-content:start}
 .go{display:block;width:100%;border:0;border-radius:18px;background:#ffdf3d;color:#15132e;font:700 20px Figtree,sans-serif;text-align:center;text-decoration:none;padding:18px;box-shadow:0 5px 0 #c9a800;cursor:pointer}.go:active{transform:translateY(4px);box-shadow:0 1px 0 #c9a800}
 a{color:#2438ff;font-weight:700;text-underline-offset:4px}.go:focus-visible,a:focus-visible{outline:3px solid #15132e;outline-offset:3px}
-ol{margin:0;padding-left:24px;display:grid;gap:8px}.qr{width:220px;max-width:100%;justify-self:center;display:block}.wide{display:none}.panels{display:grid;gap:18px}
+[hidden]{display:none!important}#help{display:grid;gap:12px}ol{margin:0;padding-left:24px;display:grid;gap:8px}.qr{width:220px;max-width:100%;justify-self:center;display:block}.wide{display:none}.panels{display:grid;gap:18px}
 @media(min-width:820px){main{padding:64px 32px;gap:44px}.wide{display:grid;gap:10px;justify-items:center;text-align:center}.panels{grid-template-columns:1fr 1fr;gap:24px}.panel{padding:34px}.phone .go{display:none}}
 </style></head><body><main>
 <div class="intro"><svg viewBox="14 8 62 140" aria-hidden="true"><path fill="#FF4B5C" d="M27,12h36a9,9 0,0 1,9 9v72H18V21a9,9 0,0 1,9 -9z"/><path fill="#D92F42" d="M60,12h3a9,9 0,0 1,9 9v72H60z"/><path fill="#15132E" d="M18,20h54v9h-54z"/><path fill="#FFE3C4" d="M18,93h54L55,128H35z"/><path fill="#EFC79D" d="M60,93h12L55,128h-6z"/><path fill="#15132E" d="M38,128h14l-7,15z"/><circle cx="34" cy="56" r="9" fill="#fff"/><circle cx="56" cy="56" r="9" fill="#fff"/><circle cx="36" cy="57" r="4.5" fill="#15132E"/><circle cx="54" cy="57" r="4.5" fill="#15132E"/><path fill="#15132E" d="M33,74q12,15 24,0z"/></svg>
@@ -22,13 +22,22 @@ ol{margin:0;padding-left:24px;display:grid;gap:8px}.qr{width:220px;max-width:100
 <div class="wide"><img class="qr" src="qr.svg" alt="QR code that opens this page on your phone"><p>Scan this with your phone camera</p></div>
 <a class="go" href="Margin.apk" download>Download for Android</a>
 <ol><li>Open the file when it has downloaded.</li><li>If your phone asks, allow installs from this source.</li><li>Tap Install. If you already have Margin, tap Update and your progress stays.</li></ol><p class="wide"><a href="Margin.apk" download>Download the phone file here instead</a></p></section>
-<section class="panel"><h2>Laptop</h2><p>Installs from Edge or Chrome in one click, then works offline.</p>
-<button class="go" id="inst">Install on this laptop</button><p id="msg" role="status"></p><p><a href="app/">Open it in the browser instead</a></p></section>
+<section class="panel"><h2>Laptop</h2><p>Gets its own window and icon, works offline and updates itself.</p>
+<button class="go" id="inst">Install on this laptop</button><div id="help" hidden><p id="msg" role="status"></p><ol id="steps"></ol><p><button class="go" id="copy">Copy the link</button></p></div><p><a href="app/">Use it in the browser without installing</a></p></section>
 </div></main>
 <script>
-let ask=null;const msg=document.getElementById('msg');
+let ask=null;const $=i=>document.getElementById(i),inst=$('inst');
+const say=(m,steps=[],copy=false)=>{$('help').hidden=false;$('msg').textContent=m;$('steps').innerHTML=steps.map(s=>`<li>${s}</li>`).join('');$('copy').hidden=!copy};
+const done=()=>{inst.textContent='Open Margin';inst.onclick=()=>location.href='app/';say('Installed. You will find Margin in your Start menu.')};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
-addEventListener('appinstalled',()=>{msg.textContent='Installed. Open Margin from your Start menu.'});
-document.getElementById('inst').onclick=async()=>{if(ask){const a=ask;ask=null;await a.prompt()}else msg.textContent='If Margin is not installed yet, use the install icon at the right of the address bar in Edge or Chrome. You can also find it in the browser menu, under Apps in Edge or Cast, save and share in Chrome.'};
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+addEventListener('appinstalled',done);
+inst.onclick=async()=>{
+ for(let i=0;i<10&&!ask;i++)await new Promise(r=>setTimeout(r,200));
+ if(ask)try{const a=ask;ask=null;await a.prompt();if((await a.userChoice).outcome!=='accepted')say('Not installed. Refresh this page to try again.');return}catch(e){}
+ const ua=navigator.userAgent;
+ if(/Edg\//.test(ua))say('Edge did not offer the install box. If Margin is not already in your Start menu, do this:',['Open the three dots menu at the top right of Edge.','Choose More tools, then Apps.','Choose Install this site as an app.']);
+ else if(/Chrome\//.test(ua)&&!/Electron|Claude|OPR\//.test(ua))say('Chrome did not offer the install box. If Margin is not already in your Start menu, do this:',['Open the three dots menu at the top right of Chrome.','Choose Cast, save and share.','Choose Install page as app.']);
+ else say('This browser can’t install apps. Open this page in Edge or Chrome:',['Copy the link below.','Open Edge or Chrome and paste it in the address bar.','Press Install on this laptop there.'],true)};
+$('copy').onclick=async()=>{const u=location.origin+location.pathname;try{await navigator.clipboard.writeText(u);$('copy').textContent='Copied'}catch(e){$('msg').textContent='Copy this link: '+u}};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script></body></html>
