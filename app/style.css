@@ -97,7 +97,7 @@ textarea,input[type=number],input[type=time],input[type=date],select,input[type=
 .days button{font-size:15px}.days small{display:block;font-size:13px;font-weight:600}.days .hue{background:var(--flood);color:#fff}.warn{color:var(--say)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips span{background:#fff;color:var(--night);font-weight:700;border-radius:14px;padding:10px 14px}.chips.big span{font:800 22px Gabarito,sans-serif;padding:14px 18px}.chips span:last-child{background:var(--sun)}.k-how .huge{font-size:clamp(64px,20vw,110px)}
 /* tests, tables, past papers, checking */
-a.go{display:inline-grid;place-items:center;text-decoration:none}a.quiet{display:inline-grid;align-items:center}
+a.item{text-decoration:none;color:inherit}a.item.next{color:var(--night)}a.go{display:inline-grid;place-items:center;text-decoration:none}a.quiet{display:inline-grid;align-items:center}
 .top label{display:grid;gap:8px}.top select{background:var(--deep);color:#fff;font-weight:700;width:100%}.top select option,.top select optgroup{background:var(--paper);color:var(--ink)}
 .stacky>section{display:grid;gap:14px;justify-items:start}.stacky>section>*{max-width:100%}#emark{margin-top:6px;width:120px}
 h1.q{font-size:clamp(25px,7vw,34px);line-height:1.12}.item.test:not(.next){background:none;box-shadow:inset 0 0 0 2px var(--key)}.item.test .tick{font-size:15px}.item.test:not(.next) .tick{background:var(--tint)}

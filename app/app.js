@@ -10,7 +10,7 @@ let S={done:{},srs:{},days:{},started:'',target:'2027-03-31',time:'19:00',off:[0
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 S.tab='home';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const VERSION='1.4',WEB=/\/app\/(index\.html)?$/.test(location.pathname)&&location.protocol.startsWith('http')&&'serviceWorker'in navigator&&!window.Native?.on;
+const VERSION='1.5',SITE='https://crackitsa.github.io/margin-study-app/',WEB=/\/app\/(index\.html)?$/.test(location.pathname)&&location.protocol.startsWith('http')&&'serviceWorker'in navigator&&!window.Native?.on;
 let ui={on:null,skill:null,msg:''},P=null;
 /* ---------- topics and the daily order ---------- */
 const T={};ECON.forEach(t=>T[t[0]]={s:'econ',t});BIZ.forEach(t=>T[t[0]]={s:'biz',t});
@@ -62,7 +62,7 @@ V.home=()=>{const n=now(),id=n.id||nextId(),s=id?T[id].s:'econ',d=Math.max(0,gap
  ${both2?`<div class="ask"><b id="sj">What do you want to study today?</b><div class="seg" role="group" aria-labelledby="sj">${['econ','biz'].map(x=>`<button data-a="subj" data-v="${x}" aria-pressed="${x===s}">${NAME[x]}</button>`).join('')}</div></div>`:''}
  <div class="hero only-wide">${pen(n.id||fresh?'ready':'proud')}</div>
  <button class="go full" data-a="${btn[1]}">${btn[0]}</button>${id?`<p class="up">${n.id?'Up now':'Next'}: ${T[id].t[1]}</p>`:''}</header>
- <div class="sheet">${testCall()}<section><div class="tiles">
+ <div class="sheet">${updCall()}${testCall()}<section><div class="tiles">
  <button class="t1" data-a="how">${I.how}<b>How to use Margin</b><span>Eight quick cards</span></button>
  ${n.due.length?`<button class="t2" data-a="review">${I.today}<b>Quick questions</b><span>${n.due.length} waiting for you</span></button>`:`<button class="t2" data-a="tab" data-v="topics">${I.topics}<b>All topics</b><span>${left().length} left to learn</span></button>`}
  <button class="t3" data-a="tab" data-v="answers">${I.answers}<b>Sample answers</b><span>${Object.keys(ESSAYS).length} essays, explained line by line</span></button>
@@ -70,6 +70,9 @@ V.home=()=>{const n=now(),id=n.id||nextId(),s=id?T[id].s:'econ',d=Math.max(0,gap
  <button class="t1" data-a="tab" data-v="past">${I.paper}<b>Real past papers</b><span>From Cambridge, marked here</span></button>
  <button class="t4" data-a="gosplit">${I.plan}<b>My study days</b><span>${S.split==='days'?'Your own timetable':'Both subjects mixed'}</span></button></div></section>
  <section><h2>${done} of ${ORDER.length} topics learned</h2><div class="meter tint"><i style="width:${done/ORDER.length*100}%"></i></div>${weekRow()}</section></div>`};
+const newer=v=>{const a=String(v).split('.').map(Number),b=VERSION.split('.').map(Number);for(let i=0;i<3;i++)if((a[i]||0)!==(b[i]||0))return(a[i]||0)>(b[i]||0);return false};
+const getLink=(t,c)=>`<a class="${c}" href="${SITE}?v=${VERSION}" target="_blank" rel="noopener">${t}</a>`;
+const updCall=()=>ui.newv?`<section><a class="item next" href="${SITE}?v=${ui.newv}" target="_blank" rel="noopener"><span class="tick">${I.today}</span><span><b>Version ${ui.newv} is ready</b><small>Tap to download it. Your progress stays</small></span></a></section>`:'';
 const testCall=()=>{const c=testDue();return c?`<section>${testRow(c,1)}</section>`:''};
 const testRow=(c,hot)=>{const x=S.tests[c],n=TESTQ[c].length,half=S.part[c]?.length;return `<button class="item test ${hot?'next':''}" data-a="test1" data-v="${c}"><span class="tick">${x?Math.round(x.best/x.n*100)+'%':I.paper}</span><span><b>${hot?'Chapter finished. Take the test':'Chapter test'}</b><small>${hot?chName(c)+', '+n+' questions':half?`Carry on, ${half} of ${n} answered`:x?`Best ${x.best} of ${x.n}. Last time ${x.s}, ${nice(x.d)}`:`${n} questions, about ${Math.round(n*1.25)} minutes`}</small></span></button>`};
 const weekRow=()=>{const t=today(),mon=plus(t,-((day(t).getDay()+6)%7));return `<div class="week">${['M','T','W','T','F','S','S'].map((n,i)=>{const d=plus(mon,i),h=S.days[d];return `<span class="${h?'hit':''} ${d===t?'now':''}"><i>${h?I.check:''}</i>${n}</span>`}).join('')}</div>`};
@@ -125,7 +128,7 @@ V.plan=()=>{const d=Math.max(0,gapDays(today(),S.target)),l=left().length,q=perD
  <section id="papers"><h2>Your scores</h2><button class="quiet" data-a="tab" data-v="past">Open real past papers</button><div class="fields"><label>Paper<select id="pname">${PAPERS.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Your mark<input id="pmark" type="number" inputmode="numeric" min="0" max="60"></label></div><button class="go" data-a="log">Save score</button>
  ${S.log.length?`<div class="list">${S.log.map((x,i)=>`<div class="item"><span class="tick">${Math.round(x.m/x.o*100)}%</span><span><b>${x.p}</b><small>${x.m} out of ${x.o}, ${nice(x.d)}</small></span><button class="quiet" data-a="unlog" data-v="${i}">Remove</button></div>`).join('')}</div>`:'<p class="soft">Your first score goes here. A bad one is useful too.</p>'}</section>
  <section id="move"><h2>Phone and laptop</h2><p>Each device keeps its own progress. To match them, copy the code here, send it to your other device and add it there. Nothing gets lost.</p><button class="go" data-a="copy">Copy my progress</button><label class="wide">Code from your other device<textarea id="code" style="min-height:80px" spellcheck="false">${esc(ui.code||'')}</textarea></label><button class="quiet" data-a="load">Add this progress</button>${ui.moved?`<p role="status"><b>${ui.moved}</b></p>`:''}</section>
- <section><h2>Version ${VERSION}</h2>${WEB?`<p>Margin updates itself when you open it online.</p><button class="quiet" data-a="update">Check for an update now</button>${ui.upd?`<p role="status"><b>${ui.upd}</b></p>`:''}`:window.Native?.on?'<p>To update, download the newest file from the page where you got Margin and install it over this one.</p>':''}</section></div>`};
+ <section><h2>Version ${VERSION}</h2>${WEB?`<p>Margin updates itself when you open it online.</p><button class="quiet" data-a="update">Check for an update now</button>${ui.upd?`<p role="status"><b>${ui.upd}</b></p>`:''}`:window.Native?.on?`<p>${ui.newv?`Version ${ui.newv} is ready. Download it and install it over this one. Your progress stays.`:'Margin tells you here and on Home when there is a new version.'}</p>${getLink(ui.newv?'Download version '+ui.newv:'Open the download page',ui.newv?'go':'quiet')}<button class="quiet" data-a="check">Check for an update now</button>${ui.upd?`<p role="status"><b>${ui.upd}</b></p>`:''}`:getLink('Open the download page','quiet')}</section></div>`};
 /* ---------- get a written answer checked ---------- */
 V.check=()=>{const all=askList(),L=all.filter(x=>x.s===S.essay),x=L.find(x=>x.id===S.ask)||L[0];S.ask=x.id;document.body.className=S.essay;const m=MARK[x.type];
  const list=L.map(y=>({id:y.id,ch:y.ch,n:y.sample?ESSAYS[y.id].name+' (has a sample)':y.q.length>70?y.q.slice(0,67).replace(/\s\S*$/,'')+'…':y.q}));
@@ -232,6 +235,7 @@ const DO={
  async copy(){const c=pack();let ok=true;try{await navigator.clipboard.writeText(c)}catch(e){ok=false;ui.code=c}ui.moved=ok?'Copied. Send it to your other device, for example in a message to yourself.':'Your code is in the box. Select it all and copy it.';const y=scrollY;draw();scrollTo(0,y)},
  load(){ui.moved=merge($('#code').value.trim());ui.code='';const y=scrollY;draw();scrollTo(0,y);plan()},
  async update(){const say=m=>{ui.upd=m;if(S.tab==='plan'&&!P){const y=scrollY;draw();scrollTo(0,y)}};say('Checking.');try{const r=await fetch('../version.json',{cache:'no-store'});if(!r.ok)throw 0;const v=(await r.json()).version;if(v===VERSION)return say('You have the newest version.');say('Updating to '+v+'.');await(await navigator.serviceWorker.getRegistration())?.update();setTimeout(()=>location.reload(),1500)}catch(e){say('Could not check. Are you online?')}},
+ async check(){ui.upd='Checking.';const go=()=>{if(S.tab==='plan'&&!P){const y=scrollY;draw();scrollTo(0,y)}};go();ui.upd=await askNew()?ui.newv?'':'You have the newest version.':'Could not check. Are you online?';go()},
  unlog(v){S.log.splice(+v,1);draw()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)DO[b.dataset.a](b.dataset.v,b)});
@@ -244,8 +248,11 @@ if(WEB){const had=!!navigator.serviceWorker.controller;let ready=false;const swa
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){ready=true;swap()}});
  navigator.serviceWorker.register('../sw.js',{scope:'../',updateViaCache:'none'}).then(r=>{const look=()=>{if(!document.hidden){r.update().catch(()=>{});swap()}};document.addEventListener('visibilitychange',look);addEventListener('focus',look)}).catch(()=>{});
  document.addEventListener('click',()=>setTimeout(swap,0))}
-let seen=today();const wake=()=>{if(seen!==today()){seen=today();if(!P)draw(1)}plan()};
+/* phone app: ask the website whether there is a newer version */
+const askNew=async()=>{try{const r=await fetch(SITE+'version.json',{cache:'no-store'});if(!r.ok)return false;const v=(await r.json()).version;ui.newv=/^\d+(\.\d+)+$/.test(v)&&newer(v)?v:'';return true}catch(e){return false}};
+const lookNew=()=>{if(window.Native?.on)askNew().then(()=>{if(ui.newv&&S.tab==='home'&&!P){const y=scrollY;draw();scrollTo(0,y)}})};
+let seen=today();const wake=()=>{if(seen!==today()){seen=today();if(!P)draw(1)}plan();lookNew()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
 window.Native?.back?.(()=>{if(P){close();return true}if(S.tab!=='home'){DO.tab('home');return true}return false});
-draw();plan();
+draw();plan();lookNew();
 }
